@@ -2,7 +2,7 @@ import { useState } from "react"; // DAY 3 RECAP: the hook that gives a componen
 import { initialExpenses } from "./data/expenses"; // the STARTING list
 import { formatCurrency, formatDate, getTotal } from "./utils/expenseHelpers";
 import type { Expense } from "./types/expense"; // DAY 2 RECAP: import type
-
+import ExpenseForm from "./components/ExpenseForm";
 function App() {
   // DAY 3 RECAP: state holds the list. useState<Expense[]> says "an array of Expense objects".
   // initialExpenses is only the FIRST value. After that, React remembers the current list.
@@ -41,7 +41,7 @@ function App() {
       >
         Add test expense
       </button>
-
+      <ExpenseForm />
       <ul className="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-300">
         {/* We map the STATE now, not initialExpenses */}
         {expenses.map((expense) => (

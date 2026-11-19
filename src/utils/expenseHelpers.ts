@@ -22,3 +22,7 @@ export function formatDate(isoDate: string): string{
 export function getTotal(expenses: Expense[]): number{
     return expenses.reduce((total, expense) => total + expense.amount, 0);
 }
+
+export function getToday(): string{
+    return new Date().toLocaleDateString("en-CA");
+}
