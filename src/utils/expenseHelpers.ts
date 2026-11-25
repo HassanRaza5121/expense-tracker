@@ -1,5 +1,5 @@
 import { categories } from "../types/expense";
-import type { Category,Expense } from  "../types/expense";
+import type { BudgetStatus,Category,Expense } from  "../types/expense";
 
 
 export function formatCurrency(amount:number): string{
@@ -44,4 +44,14 @@ export function getCategoryTotals(expense:Expense[]): CategoryTotal[]{
         }))
         .filter((item)=>item.total>0)
         .sort((a,b)=>b.total-a.total);
+}
+
+
+export const WARNING_THRESHOLD= 0.8;
+export function getBudgetStatus(spent:number,budget:number): BudgetStatus{
+    if(budget<=0) return "none";
+    const ratio=spent/budget;
+    if (ratio>1) return"over";
+    if (ratio>=WARNING_THRESHOLD) return "warning";
+    return "ok";
 }
