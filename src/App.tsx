@@ -1,22 +1,24 @@
-import { useState } from "react"; // DAY 3 RECAP: the hook that gives a component memory
+import { useState } from "react"; // DAY 3 RECAP: memory for the component
 import { initialExpenses } from "./data/expenses"; // the STARTING list
 import { formatCurrency, formatDate, getTotal } from "./utils/expenseHelpers";
-import ExpenseForm from "./components/ExpenseForm"; // the form component
-import type { Expense, NewExpense } from "./types/expense"; // types only
+import ExpenseForm from "./components/ExpenseForm";
+import type { Expense, NewExpense } from "./types/expense";
 
 function App() {
-  // DAY 3 RECAP: state holds the list. initialExpenses is only the FIRST value.
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
 
-  console.log("App rendered"); // TEMPORARY probe: remove it in Step 3
-
-  // The form calls this. The id is created HERE, because App owns the list.
   const addExpense = (data: NewExpense) => {
-    const expense: Expense = { ...data, id: crypto.randomUUID() }; // copy the fields, add an id
-    setExpenses((prev) => [expense, ...prev]); // DAY 3 RECAP: a NEW array, newest first
+    const expense: Expense = { ...data, id: crypto.randomUUID() };
+    setExpenses((prev) => [expense, ...prev]);
   };
 
-  // DAY 3 RECAP: a DERIVED value, calculated from state on every render.
+  // NEW: DAY 3 RECAP: .filter() keeps every expense EXCEPT the one with this id.
+  // It returns a NEW array, so React sees a change. We never use splice() on state.
+  const deleteExpense = (id: string) => {
+    setExpenses((prev) => prev.filter((expense) => expense.id !== id));
+  };
+
+  // DAY 3 RECAP: derived. It updates by itself after a delete. No extra code needed.
   const total = getTotal(expenses);
 
   return (
@@ -26,7 +28,6 @@ function App() {
         Total spent: <strong>{formatCurrency(total)}</strong>
       </p>
 
-      {/* DAY 2 RECAP: a FUNCTION PROP. The form reports "add this" and App stores it. */}
       <ExpenseForm onAdd={addExpense} />
 
       <ul className="mt-4 divide-y divide-slate-200 rounded-lg border border-slate-300">
@@ -38,7 +39,21 @@ function App() {
                 {expense.category} · {formatDate(expense.date)}
               </p>
             </div>
-            <p className="font-semibold">{formatCurrency(expense.amount)}</p>
+
+            {/* NEW: the amount and the button sit together on the right */}
+            <div className="flex items-center gap-3">
+              <p className="font-semibold">{formatCurrency(expense.amount)}</p>
+              <button
+                // DAY 1 RECAP: wrap in an arrow function so the id is passed on CLICK.
+                // onClick={deleteExpense(expense.id)} would run during render.
+                onClick={() => deleteExpense(expense.id)}
+                // The visible text is just "Delete", so screen readers need the full meaning
+                aria-label={`Delete ${expense.title}`}
+                className="rounded-lg px-2 py-1 text-sm text-red-600 hover:bg-red-50"
+              >
+                Delete
+              </button>
+            </div>
           </li>
         ))}
       </ul>
