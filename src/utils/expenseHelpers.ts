@@ -1,4 +1,5 @@
-import type { Expense } from  "../types/expense";;
+import { categories } from "../types/expense";
+import type { Category,Expense } from  "../types/expense";
 
 
 export function formatCurrency(amount:number): string{
@@ -25,4 +26,22 @@ export function getTotal(expenses: Expense[]): number{
 
 export function getToday(): string{
     return new Date().toLocaleDateString("en-CA");
+}
+
+
+export interface CategoryTotal{
+    category: Category;
+    total: Number;
+}
+
+export function getCategoryTotals(expense:Expense[]): CategoryTotal[]{
+    return categories
+        .map((category)=>({
+            category,
+            total:expense
+                .filter((expense)=> expense.category===category)
+                .reduce((sum, expense)=>sum+expense.amount, 0),
+        }))
+        .filter((item)=>item.total>0)
+        .sort((a,b)=>b.total-a.total);
 }
