@@ -6,7 +6,7 @@ import ExpenseList from "./components/ExpenseList";
 import CategorySummary from "./components/CategorySummary";
 import BudgetCard from "./components/BudgetCard"; // NEW
 import type { Expense, NewExpense } from "./types/expense";
-
+import BudgetAlert from "./components/BudgetAlert";
 function App() {
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
   // NEW: the budget is state, because the USER changes it. 30000 is the starting value.
@@ -34,6 +34,7 @@ function App() {
       </p>
 
       {/* NEW: setBudget already has the shape (number) => void, so we pass it straight in */}
+      <BudgetAlert status={budgetStatus} spent={total} budget={budget} />
       <BudgetCard budget={budget} spent={total} status={budgetStatus} onBudgetChange={setBudget} />
 
       <ExpenseForm onAdd={addExpense} />
