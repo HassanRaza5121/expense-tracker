@@ -1,44 +1,71 @@
 import { useEffect, useState } from "react";
 import { formatCurrency, getBudgetStatus, getCategoryTotals, getTotal } from "./utils/expenseHelpers";
-// NEW: all the storage knowledge lives in one util. App only asks it to load and save.
 import { loadBudget, loadExpenses, saveBudget, saveExpenses } from "./utils/expenseStorage";
 import ExpenseForm from "./components/ExpenseForm";
 import ExpenseList from "./components/ExpenseList";
 import CategorySummary from "./components/CategorySummary";
 import BudgetCard from "./components/BudgetCard";
 import BudgetAlert from "./components/BudgetAlert";
-import type { Expense, NewExpense } from "./types/expense";
+import Notice from "./components/Notice"; // NEW
+import type { Expense, NewExpense, NoticeData } from "./types/expense";
 
 function App() {
-  // DAY 5 RECAP: lazy initial state. We pass the FUNCTIONS, not their results.
   const [expenses, setExpenses] = useState<Expense[]>(loadExpenses);
   const [budget, setBudget] = useState<number>(loadBudget);
+  // NEW: the message on screen, or null when there is none. DAY 3 RECAP: typed state.
+  const [notice, setNotice] = useState<NoticeData | null>(null);
+
+  // A NEW object every time, so the effect below sees a change even for identical text.
+  const showNotice = (text: string) => {
+    setNotice({ id: crypto.randomUUID(), text });
+  };
 
   const addExpense = (data: NewExpense) => {
     const expense: Expense = { ...data, id: crypto.randomUUID() };
     setExpenses((prev) => [expense, ...prev]);
+    showNotice(`Added "${data.title}" (${formatCurrency(data.amount)}).`);
   };
 
   const deleteExpense = (id: string) => {
     setExpenses((prev) => prev.filter((expense) => expense.id !== id));
+    showNotice("Expense deleted.");
   };
 
   const total = getTotal(expenses);
   const categoryTotals = getCategoryTotals(expenses);
   const budgetStatus = getBudgetStatus(total, budget);
 
-  // Three effects, one job each. Each depends only on what it uses.
   useEffect(() => {
     document.title = `${formatCurrency(total)} | Expense Tracker`;
   }, [total]);
 
   useEffect(() => {
-    saveExpenses(expenses); // saves whenever the list changes
+    saveExpenses(expenses);
   }, [expenses]);
 
   useEffect(() => {
-    saveBudget(budget); // saves whenever the budget changes
+    saveBudget(budget);
   }, [budget]);
+
+  // NEW IN DAY 5: hide the message after 3 seconds.
+  // THIS VERSION HAS A BUG ON PURPOSE: the timer is started but never cancelled.
+    // FIXED: the effect now RETURNS a cleanup function.
+  useEffect(() => {
+    if (notice === null) return;
+    console.log("timer started for:", notice.text);
+    // Keep the timer's id, so the cleanup can cancel THIS timer.
+    const timer = setTimeout(() => {
+      console.log("timer fired: hiding the message");
+      setNotice(null);
+    }, 3000);
+
+    // NEW IN DAY 5: CLEANUP. React calls this before the effect runs again and when the
+    // component unmounts. It undoes whatever the effect started.
+    return () => {
+      console.log("cleanup: timer cancelled");
+      clearTimeout(timer);
+    };
+  }, [notice]);
 
   return (
     <main className="mx-auto max-w-2xl p-6">
@@ -46,6 +73,9 @@ function App() {
       <p className="mt-1 text-slate-600">
         Total spent: <strong>{formatCurrency(total)}</strong>
       </p>
+
+      {/* DAY 3 RECAP: && conditional rendering. null means nothing is drawn. */}
+      {notice && <Notice text={notice.text} onDismiss={() => setNotice(null)} />}
 
       <BudgetAlert status={budgetStatus} spent={total} budget={budget} />
       <BudgetCard budget={budget} spent={total} status={budgetStatus} onBudgetChange={setBudget} />
