@@ -9,7 +9,7 @@ import BudgetAlert from "./components/BudgetAlert";
 import Notice from "./components/Notice";
 import SearchBar from "./components/SearchBar"; // NEW
 import type { Expense, NewExpense, NoticeData } from "./types/expense";
-
+import { useDebouncedValue } from "./hooks/useDebouncedValue";
 function App() {
   const [expenses, setExpenses] = useState<Expense[]>(loadExpenses);
   const [budget, setBudget] = useState<number>(loadBudget);
@@ -35,7 +35,9 @@ function App() {
   const total = getTotal(expenses);
   const categoryTotals = getCategoryTotals(expenses);
   const budgetStatus = getBudgetStatus(total, budget);
-  const visibleExpenses = filterExpenses(expenses, query); // NEW: no debounce yet
+  const debouncedQuery = useDebouncedValue(query, 300); // lags 300 ms behind what the user typed
+  const visibleExpenses = filterExpenses(expenses, debouncedQuery); // filter with the DEBOUNCED text
+  const isSearching = query.trim() !== debouncedQuery.trim(); // DERIVED: still waiting? // NEW: no debounce yet
   const emptyMessage =
     expenses.length === 0 ? "No expenses yet. Add your first one above." : "No expenses match your search.";
 
@@ -80,7 +82,7 @@ function App() {
       <ExpenseForm onAdd={addExpense} />
       <CategorySummary totals={categoryTotals} grandTotal={total} />
 
-      <SearchBar value={query} onChange={setQuery} isSearching={false} />
+      <SearchBar value={query} onChange={setQuery} isSearching={isSearching} />
       <p className="mt-2 text-sm text-slate-500">
         Showing {visibleExpenses.length} of {expenses.length}
       </p>
