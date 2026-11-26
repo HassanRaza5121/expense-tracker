@@ -52,17 +52,14 @@ function App() {
     // FIXED: the effect now RETURNS a cleanup function.
   useEffect(() => {
     if (notice === null) return;
-    console.log("timer started for:", notice.text);
     // Keep the timer's id, so the cleanup can cancel THIS timer.
     const timer = setTimeout(() => {
-      console.log("timer fired: hiding the message");
       setNotice(null);
     }, 3000);
 
     // NEW IN DAY 5: CLEANUP. React calls this before the effect runs again and when the
     // component unmounts. It undoes whatever the effect started.
     return () => {
-      console.log("cleanup: timer cancelled");
       clearTimeout(timer);
     };
   }, [notice]);
@@ -72,7 +69,6 @@ function App() {
 
     // KeyboardEvent here is the browser's own type, not React's.
     const handleKeyDown = (event: KeyboardEvent) => {
-      console.log("Escape listener ran, key =", event.key); // TEMPORARY probe
       if (event.key === "Escape") setNotice(null);
     };
 

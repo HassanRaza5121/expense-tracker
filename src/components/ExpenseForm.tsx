@@ -1,11 +1,9 @@
-import { useState } from "react";
-import type { ChangeEvent, FormEvent } from "react"; // FormEvent is new here
-import { categories } from "../types/expense"; // the array, used to build the dropdown
+import { useEffect, useRef, useState } from "react"; // NEW IN DAY 5: useRef
+import type { ChangeEvent, FormEvent } from "react";
+import { categories } from "../types/expense";
 import type { Category, NewExpense } from "../types/expense";
 import { getToday } from "../utils/expenseHelpers";
 
-// DAY 2 RECAP: typed props with a FUNCTION PROP. The form does not know where expenses
-// are stored. It only reports "add this one". The event goes UP to App.
 interface ExpenseFormProps {
   onAdd: (expense: NewExpense) => void;
 }
@@ -29,28 +27,34 @@ const inputClass =
 
 function ExpenseForm({ onAdd }: ExpenseFormProps) {
   const [values, setValues] = useState<FormValues>(emptyValues);
-  const [error, setError] = useState(""); // one message, or "" when everything is fine
+  const [error, setError] = useState("");
+
+  // NEW IN DAY 5: a ref holds the real DOM element once it is on screen.
+  // <HTMLInputElement> says which kind of element. null is the value before it exists.
+  // (DAY 4 mentioned this idea for uncontrolled fields; here we use it for focus.)
+  const titleRef = useRef<HTMLInputElement>(null);
+  const amountRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = event.target;
     setValues((prev) => ({ ...prev, [name]: value }));
-    if (error) setError(""); // the user is editing again, so hide the old message
+    if (error) setError("");
   };
 
-  // DAY 4 RECAP: the submit handler.
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault(); // stop the browser from reloading the page
+    event.preventDefault();
 
-    const title = values.title.trim(); // remove spaces at both ends
-    const amount = Number(values.amount); // text -> number ("4500" -> 4500)
+    const title = values.title.trim();
+    const amount = Number(values.amount);
 
-    // Check the rules one by one. Stop at the first problem.
     if (title === "") {
       setError("Enter what you spent money on.");
-      return; // early exit: nothing is added
+      titleRef.current?.focus(); // NEW: move the cursor to the field that needs fixing
+      return;
     }
     if (!Number.isFinite(amount) || amount <= 0) {
       setError("Amount must be a number greater than 0.");
+      amountRef.current?.focus(); // "?." means: only if the element exists
       return;
     }
     if (values.date === "") {
@@ -58,17 +62,15 @@ function ExpenseForm({ onAdd }: ExpenseFormProps) {
       return;
     }
 
-    // Everything is valid: tell the parent. The id is created in App, not here.
     onAdd({ title, amount, category: values.category, date: values.date });
 
-    setValues(emptyValues()); // clear the form for the next expense
+    setValues(emptyValues());
     setError("");
+    titleRef.current?.focus(); // NEW: ready for the next expense
   };
 
   return (
-    // noValidate: we show our own message instead of the browser's popup
     <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-3 rounded-lg border border-slate-300 p-4 sm:grid-cols-2">
-      {/* sm:col-span-2 means: take both columns from the "sm" breakpoint up */}
       <div className="sm:col-span-2">
         <label htmlFor="title" className="mb-1 block text-sm font-medium">
           What did you spend on?
@@ -77,6 +79,7 @@ function ExpenseForm({ onAdd }: ExpenseFormProps) {
           id="title"
           name="title"
           type="text"
+          ref={titleRef} // NEW: connects the ref to this input
           value={values.title}
           onChange={handleChange}
           placeholder="e.g. Groceries"
@@ -92,7 +95,8 @@ function ExpenseForm({ onAdd }: ExpenseFormProps) {
         <input
           id="amount"
           name="amount"
-          type="number" // the value is STILL text in JavaScript
+          type="number"
+          ref={amountRef} // NEW
           min="1"
           step="1"
           value={values.amount}
@@ -106,15 +110,7 @@ function ExpenseForm({ onAdd }: ExpenseFormProps) {
         <label htmlFor="category" className="mb-1 block text-sm font-medium">
           Category
         </label>
-        {/* A controlled select works exactly like a controlled input */}
-        <select
-          id="category"
-          name="category"
-          value={values.category}
-          onChange={handleChange}
-          className={inputClass}
-        >
-          {/* DAY 4 RECAP: a list. The key is the category name: unique and stable. */}
+        <select id="category" name="category" value={values.category} onChange={handleChange} className={inputClass}>
           {categories.map((category) => (
             <option key={category} value={category}>
               {category}
@@ -127,17 +123,9 @@ function ExpenseForm({ onAdd }: ExpenseFormProps) {
         <label htmlFor="date" className="mb-1 block text-sm font-medium">
           Date
         </label>
-        <input
-          id="date"
-          name="date"
-          type="date"
-          value={values.date}
-          onChange={handleChange}
-          className={inputClass}
-        />
+        <input id="date" name="date" type="date" value={values.date} onChange={handleChange} className={inputClass} />
       </div>
 
-      {/* DAY 3 RECAP: && conditional rendering. role="alert" makes screen readers announce it. */}
       {error && (
         <p role="alert" className="text-sm text-red-600 sm:col-span-2">
           {error}
