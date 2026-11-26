@@ -31,7 +31,7 @@ export function getToday(): string{
 
 export interface CategoryTotal{
     category: Category;
-    total: Number;
+    total: number;
 }
 
 export function getCategoryTotals(expense:Expense[]): CategoryTotal[]{

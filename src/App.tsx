@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react"; // NEW IN DAY 5: useEffect
-import { initialExpenses } from "./data/expenses";
+import { useEffect, useState } from "react";
 import { formatCurrency, getBudgetStatus, getCategoryTotals, getTotal } from "./utils/expenseHelpers";
+// NEW: all the storage knowledge lives in one util. App only asks it to load and save.
+import { loadBudget, loadExpenses, saveBudget, saveExpenses } from "./utils/expenseStorage";
 import ExpenseForm from "./components/ExpenseForm";
 import ExpenseList from "./components/ExpenseList";
 import CategorySummary from "./components/CategorySummary";
@@ -9,8 +10,9 @@ import BudgetAlert from "./components/BudgetAlert";
 import type { Expense, NewExpense } from "./types/expense";
 
 function App() {
-  const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
-  const [budget, setBudget] = useState(30000);
+  // DAY 5 RECAP: lazy initial state. We pass the FUNCTIONS, not their results.
+  const [expenses, setExpenses] = useState<Expense[]>(loadExpenses);
+  const [budget, setBudget] = useState<number>(loadBudget);
 
   const addExpense = (data: NewExpense) => {
     const expense: Expense = { ...data, id: crypto.randomUUID() };
@@ -21,18 +23,22 @@ function App() {
     setExpenses((prev) => prev.filter((expense) => expense.id !== id));
   };
 
-  // DAY 3 RECAP: derived values, calculated during render.
   const total = getTotal(expenses);
   const categoryTotals = getCategoryTotals(expenses);
   const budgetStatus = getBudgetStatus(total, budget);
 
-  // NEW IN DAY 5: a SIDE EFFECT. The tab title lives in the browser, outside our JSX.
-  // DAY 3 RECAP: Rules of Hooks. useEffect sits at the TOP level, before the return.
-  // With NO second argument, this effect runs after EVERY render.
+  // Three effects, one job each. Each depends only on what it uses.
   useEffect(() => {
-    console.log("effect ran, total =", total); // TEMPORARY probe: remove it in 5b
-    document.title = `${formatCurrency(total)} | Expense Tracker`; // talk to the browser
-  });
+    document.title = `${formatCurrency(total)} | Expense Tracker`;
+  }, [total]);
+
+  useEffect(() => {
+    saveExpenses(expenses); // saves whenever the list changes
+  }, [expenses]);
+
+  useEffect(() => {
+    saveBudget(budget); // saves whenever the budget changes
+  }, [budget]);
 
   return (
     <main className="mx-auto max-w-2xl p-6">
