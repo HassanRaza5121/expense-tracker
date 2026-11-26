@@ -1,24 +1,25 @@
 import { useEffect, useState } from "react";
 import { filterExpenses, formatCurrency, getBudgetStatus, getCategoryTotals, getTotal } from "./utils/expenseHelpers";
 import { loadBudget, loadExpenses, saveBudget, saveExpenses } from "./utils/expenseStorage";
+import { useDebouncedValue } from "./hooks/useDebouncedValue";
 import ExpenseForm from "./components/ExpenseForm";
 import ExpenseList from "./components/ExpenseList";
 import CategorySummary from "./components/CategorySummary";
 import BudgetCard from "./components/BudgetCard";
 import BudgetAlert from "./components/BudgetAlert";
 import Notice from "./components/Notice";
-import SearchBar from "./components/SearchBar"; // NEW
+import SearchBar from "./components/SearchBar";
 import type { Expense, NewExpense, NoticeData } from "./types/expense";
-import { useDebouncedValue } from "./hooks/useDebouncedValue";
+
 function App() {
-  const [expenses, setExpenses] = useState<Expense[]>(loadExpenses);
+  // State: the data the user can change.
+  const [expenses, setExpenses] = useState<Expense[]>(loadExpenses); // lazy initial state
   const [budget, setBudget] = useState<number>(loadBudget);
   const [notice, setNotice] = useState<NoticeData | null>(null);
-  const [query, setQuery] = useState(""); // NEW: exactly what the user has typed
+  const [query, setQuery] = useState("");
 
-  const showNotice = (text: string) => {
-    setNotice({ id: crypto.randomUUID(), text });
-  };
+  // Handlers.
+  const showNotice = (text: string) => setNotice({ id: crypto.randomUUID(), text });
 
   const addExpense = (data: NewExpense) => {
     const expense: Expense = { ...data, id: crypto.randomUUID() };
@@ -31,41 +32,42 @@ function App() {
     showNotice("Expense deleted.");
   };
 
-  // DAY 3 RECAP: derived values. The filtered list is NOT stored in state.
+  // Derived values: calculated every render, never stored.
+  const debouncedQuery = useDebouncedValue(query, 300);
   const total = getTotal(expenses);
   const categoryTotals = getCategoryTotals(expenses);
   const budgetStatus = getBudgetStatus(total, budget);
-  const debouncedQuery = useDebouncedValue(query, 300); // lags 300 ms behind what the user typed
-  const visibleExpenses = filterExpenses(expenses, debouncedQuery); // filter with the DEBOUNCED text
-  const isSearching = query.trim() !== debouncedQuery.trim(); // DERIVED: still waiting? // NEW: no debounce yet
+  const visibleExpenses = filterExpenses(expenses, debouncedQuery);
+  const isSearching = query.trim() !== debouncedQuery.trim();
   const emptyMessage =
     expenses.length === 0 ? "No expenses yet. Add your first one above." : "No expenses match your search.";
 
+  // Effects: one job each.
   useEffect(() => {
-    document.title = `${formatCurrency(total)} | Expense Tracker`;
+    document.title = `${formatCurrency(total)} | Expense Tracker`; // sync the tab title
   }, [total]);
 
   useEffect(() => {
-    saveExpenses(expenses);
+    saveExpenses(expenses); // persist the list
   }, [expenses]);
 
   useEffect(() => {
-    saveBudget(budget);
+    saveBudget(budget); // persist the budget
   }, [budget]);
 
   useEffect(() => {
     if (notice === null) return;
-    const timer = setTimeout(() => setNotice(null), 3000);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => setNotice(null), 3000); // auto-hide
+    return () => clearTimeout(timer); // cleanup
   }, [notice]);
 
   useEffect(() => {
     if (notice === null) return;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setNotice(null);
+      if (event.key === "Escape") setNotice(null); // dismiss with Escape
     };
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown); // cleanup
   }, [notice]);
 
   return (

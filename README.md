@@ -1,75 +1,43 @@
-# React + TypeScript + Vite
+# Expense Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An expense tracker built with **React**, **TypeScript** and **Tailwind CSS**. Add and delete expenses, set a monthly budget with alerts, search with a debounce, and keep everything saved in the browser.
 
-Currently, two official plugins are available:
+**Live demo:** YOUR-LIVE-LINK
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- Add expenses with validation, and delete them
+- Total spent and a spending breakdown by category
+- Monthly budget with a progress bar and warning and over-budget alerts
+- Data saved in `localStorage`, with validation of what is read back
+- Self-hiding notifications, dismissible with Escape
+- Keyboard shortcut: press `/` to jump to the form
+- Debounced search by title or category
+- Browser tab title shows the current total
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Concepts practiced
 
-## Expanding the ESLint configuration
+- `useEffect`: side effects, dependency arrays and the component lifecycle
+- Effect cleanup for timers and event listeners
+- `useRef` for DOM access (focus management)
+- `localStorage` persistence with lazy initial state and a type guard
+- A custom hook (`useDebouncedValue`)
+- Derived values instead of duplicated state
+- Common hook mistakes: stale closures, loops and unstable dependencies
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Privacy
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Data stays in your browser. Nothing is sent to a server.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Getting started
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```bash
+git clone https://github.com/HassanRaza5121/react-expense-tracker.git
+cd react-expense-tracker
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Author
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+Hassan Raza
