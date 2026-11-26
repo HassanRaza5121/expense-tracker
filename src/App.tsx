@@ -1,15 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react"; // NEW IN DAY 5: useEffect
 import { initialExpenses } from "./data/expenses";
 import { formatCurrency, getBudgetStatus, getCategoryTotals, getTotal } from "./utils/expenseHelpers";
 import ExpenseForm from "./components/ExpenseForm";
 import ExpenseList from "./components/ExpenseList";
 import CategorySummary from "./components/CategorySummary";
-import BudgetCard from "./components/BudgetCard"; // NEW
-import type { Expense, NewExpense } from "./types/expense";
+import BudgetCard from "./components/BudgetCard";
 import BudgetAlert from "./components/BudgetAlert";
+import type { Expense, NewExpense } from "./types/expense";
+
 function App() {
   const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
-  // NEW: the budget is state, because the USER changes it. 30000 is the starting value.
   const [budget, setBudget] = useState(30000);
 
   const addExpense = (data: NewExpense) => {
@@ -21,10 +21,18 @@ function App() {
     setExpenses((prev) => prev.filter((expense) => expense.id !== id));
   };
 
-  // DAY 3 RECAP: DERIVED values. Recalculated on every render, so they can never be stale.
+  // DAY 3 RECAP: derived values, calculated during render.
   const total = getTotal(expenses);
   const categoryTotals = getCategoryTotals(expenses);
-  const budgetStatus = getBudgetStatus(total, budget); // NEW
+  const budgetStatus = getBudgetStatus(total, budget);
+
+  // NEW IN DAY 5: a SIDE EFFECT. The tab title lives in the browser, outside our JSX.
+  // DAY 3 RECAP: Rules of Hooks. useEffect sits at the TOP level, before the return.
+  // With NO second argument, this effect runs after EVERY render.
+  useEffect(() => {
+    console.log("effect ran, total =", total); // TEMPORARY probe: remove it in 5b
+    document.title = `${formatCurrency(total)} | Expense Tracker`; // talk to the browser
+  });
 
   return (
     <main className="mx-auto max-w-2xl p-6">
@@ -33,10 +41,8 @@ function App() {
         Total spent: <strong>{formatCurrency(total)}</strong>
       </p>
 
-      {/* NEW: setBudget already has the shape (number) => void, so we pass it straight in */}
       <BudgetAlert status={budgetStatus} spent={total} budget={budget} />
       <BudgetCard budget={budget} spent={total} status={budgetStatus} onBudgetChange={setBudget} />
-
       <ExpenseForm onAdd={addExpense} />
       <CategorySummary totals={categoryTotals} grandTotal={total} />
       <ExpenseList expenses={expenses} onDelete={deleteExpense} />
