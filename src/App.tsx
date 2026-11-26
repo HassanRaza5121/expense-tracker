@@ -66,6 +66,20 @@ function App() {
       clearTimeout(timer);
     };
   }, [notice]);
+    // NEW IN DAY 5: an EVENT LISTENER. One job per effect, so this is a separate effect.
+  useEffect(() => {
+    if (notice === null) return; // only listen while a message is visible
+
+    // KeyboardEvent here is the browser's own type, not React's.
+    const handleKeyDown = (event: KeyboardEvent) => {
+      console.log("Escape listener ran, key =", event.key); // TEMPORARY probe
+      if (event.key === "Escape") setNotice(null);
+    };
+
+    document.addEventListener("keydown", handleKeyDown); // start listening
+    // Cleanup: remove the SAME function that was added. Without this, listeners pile up.
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [notice]);
 
   return (
     <main className="mx-auto max-w-2xl p-6">
