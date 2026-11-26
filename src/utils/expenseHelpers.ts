@@ -55,3 +55,15 @@ export function getBudgetStatus(spent:number,budget:number): BudgetStatus{
     if (ratio>=WARNING_THRESHOLD) return "warning";
     return "ok";
 }
+
+
+// Keeps the expenses whose title or category contains the search text.
+export function filterExpenses(expenses: Expense[], query: string): Expense[] {
+  const search = query.trim().toLowerCase(); // ignore spaces and letter case
+  console.log("filterExpenses ran, search =", JSON.stringify(search)); // TEMPORARY probe
+  if (search === "") return expenses; // no search: keep everything
+  return expenses.filter(
+    (expense) =>
+      expense.title.toLowerCase().includes(search) || expense.category.toLowerCase().includes(search)
+  );
+}

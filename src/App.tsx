@@ -1,21 +1,21 @@
 import { useEffect, useState } from "react";
-import { formatCurrency, getBudgetStatus, getCategoryTotals, getTotal } from "./utils/expenseHelpers";
+import { filterExpenses, formatCurrency, getBudgetStatus, getCategoryTotals, getTotal } from "./utils/expenseHelpers";
 import { loadBudget, loadExpenses, saveBudget, saveExpenses } from "./utils/expenseStorage";
 import ExpenseForm from "./components/ExpenseForm";
 import ExpenseList from "./components/ExpenseList";
 import CategorySummary from "./components/CategorySummary";
 import BudgetCard from "./components/BudgetCard";
 import BudgetAlert from "./components/BudgetAlert";
-import Notice from "./components/Notice"; // NEW
+import Notice from "./components/Notice";
+import SearchBar from "./components/SearchBar"; // NEW
 import type { Expense, NewExpense, NoticeData } from "./types/expense";
 
 function App() {
   const [expenses, setExpenses] = useState<Expense[]>(loadExpenses);
   const [budget, setBudget] = useState<number>(loadBudget);
-  // NEW: the message on screen, or null when there is none. DAY 3 RECAP: typed state.
   const [notice, setNotice] = useState<NoticeData | null>(null);
+  const [query, setQuery] = useState(""); // NEW: exactly what the user has typed
 
-  // A NEW object every time, so the effect below sees a change even for identical text.
   const showNotice = (text: string) => {
     setNotice({ id: crypto.randomUUID(), text });
   };
@@ -31,9 +31,13 @@ function App() {
     showNotice("Expense deleted.");
   };
 
+  // DAY 3 RECAP: derived values. The filtered list is NOT stored in state.
   const total = getTotal(expenses);
   const categoryTotals = getCategoryTotals(expenses);
   const budgetStatus = getBudgetStatus(total, budget);
+  const visibleExpenses = filterExpenses(expenses, query); // NEW: no debounce yet
+  const emptyMessage =
+    expenses.length === 0 ? "No expenses yet. Add your first one above." : "No expenses match your search.";
 
   useEffect(() => {
     document.title = `${formatCurrency(total)} | Expense Tracker`;
@@ -47,33 +51,18 @@ function App() {
     saveBudget(budget);
   }, [budget]);
 
-  // NEW IN DAY 5: hide the message after 3 seconds.
-  // THIS VERSION HAS A BUG ON PURPOSE: the timer is started but never cancelled.
-    // FIXED: the effect now RETURNS a cleanup function.
   useEffect(() => {
     if (notice === null) return;
-    // Keep the timer's id, so the cleanup can cancel THIS timer.
-    const timer = setTimeout(() => {
-      setNotice(null);
-    }, 3000);
-
-    // NEW IN DAY 5: CLEANUP. React calls this before the effect runs again and when the
-    // component unmounts. It undoes whatever the effect started.
-    return () => {
-      clearTimeout(timer);
-    };
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
   }, [notice]);
-    // NEW IN DAY 5: an EVENT LISTENER. One job per effect, so this is a separate effect.
-  useEffect(() => {
-    if (notice === null) return; // only listen while a message is visible
 
-    // KeyboardEvent here is the browser's own type, not React's.
+  useEffect(() => {
+    if (notice === null) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setNotice(null);
     };
-
-    document.addEventListener("keydown", handleKeyDown); // start listening
-    // Cleanup: remove the SAME function that was added. Without this, listeners pile up.
+    document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [notice]);
 
@@ -84,14 +73,18 @@ function App() {
         Total spent: <strong>{formatCurrency(total)}</strong>
       </p>
 
-      {/* DAY 3 RECAP: && conditional rendering. null means nothing is drawn. */}
       {notice && <Notice text={notice.text} onDismiss={() => setNotice(null)} />}
 
       <BudgetAlert status={budgetStatus} spent={total} budget={budget} />
       <BudgetCard budget={budget} spent={total} status={budgetStatus} onBudgetChange={setBudget} />
       <ExpenseForm onAdd={addExpense} />
       <CategorySummary totals={categoryTotals} grandTotal={total} />
-      <ExpenseList expenses={expenses} onDelete={deleteExpense} />
+
+      <SearchBar value={query} onChange={setQuery} isSearching={false} />
+      <p className="mt-2 text-sm text-slate-500">
+        Showing {visibleExpenses.length} of {expenses.length}
+      </p>
+      <ExpenseList expenses={visibleExpenses} emptyMessage={emptyMessage} onDelete={deleteExpense} />
     </main>
   );
 }
